@@ -10,6 +10,7 @@ import {
   getUserVariableExpenses,
   getUserCashExpenses,
   getUserIncomes,
+  getUserSheetDownload,
 } from "../controllers/userController.js";
 
 const router = express.Router();
@@ -29,5 +30,6 @@ router
   .route("/:user/:sheetId/cash-expenses")
   .get(authMiddleware, getUserCashExpenses);
 router.route("/:user/:sheetId/incomes").get(authMiddleware, getUserIncomes);
+router.route("/:user/:sheetId/download").get(authMiddleware, getUserSheetDownload);
 
 export default router;

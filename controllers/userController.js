@@ -5,6 +5,7 @@ import Plantillas from "../models/Plantillas.js"
 import Gasto from "../models/Gasto.js";
 import GastoRecurrente from "../models/GastoRecurrente.js";
 import Ingreso from "../models/Ingreso.js";
+import { generateSheetPdf } from "../utils/sheetPdfGenerator.js";
 
 const getUserSheets = async (req, res) => {
   const { user } = req.params;
@@ -204,6 +205,45 @@ const getUserIncomes = async (req, res) => {
   }
 };
 
+const getUserSheetDownload = async (req, res) => {
+  const { user, sheetId } = req.params;
+
+  if (user !== req.user._id.toString()) {
+    const error = new Error("Acceso denegado");
+    return res.status(400).json({ msg: error.message });
+  }
+
+  try {
+    if (!/^[a-f\d]{24}$/i.test(sheetId)) {
+      return res.status(400).json({ msg: "ID de hoja no válido." });
+    }
+
+    const sheet = await Hojas.findOne({ _id: sheetId, user }).lean();
+    if (!sheet) {
+      return res.status(404).json({ msg: "La hoja no existe." });
+    }
+
+    const [expenses, incomes] = await Promise.all([
+      Gasto.find({ sheetId, type: { $in: ["fixed", "variable", "cash"] } })
+        .populate("category", "name")
+        .populate("payer", "name")
+        .lean(),
+      Ingreso.find({ sheetId }).lean(),
+    ]);
+    const { buffer, filename } = await generateSheetPdf({ sheet, expenses, incomes });
+
+    res.set({
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="${filename}"`,
+      "Content-Length": buffer.length,
+    });
+    return res.send(buffer);
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ msg: "No se pudo generar el PDF de la hoja." });
+  }
+};
+
 const createPayer = async (req, res) => {
   const payer = req.body;
   payer.user = req.user._id.toString();
@@ -248,4 +288,5 @@ export {
   getUserVariableExpenses,
   getUserCashExpenses,
   getUserIncomes,
+  getUserSheetDownload,
 };
