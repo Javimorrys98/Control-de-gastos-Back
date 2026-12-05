@@ -1,8 +1,4 @@
 import { readFile } from "node:fs/promises";
-import pdfmake from "pdfmake";
-import Roboto from "pdfmake/fonts/Roboto.js";
-
-pdfmake.addFonts(Roboto);
 
 const logoBuffer = await readFile(new URL("../assets/logo.png", import.meta.url));
 const logoDataUri = `data:image/png;base64,${logoBuffer.toString("base64")}`;
@@ -18,6 +14,12 @@ const palette = {
 };
 
 export const generateSheetPdf = async ({ sheet, expenses, incomes }) => {
+  const pdfmakeModule = await import("pdfmake/build/pdfmake.js");
+  const fontsModule = await import("pdfmake/build/vfs_fonts.js");
+  const pdfmake = pdfmakeModule.default;
+
+  pdfmake.addVirtualFileSystem(fontsModule.default);
+
   const hasMultiplePayers =
     new Set(expenses.map((expense) => expense.payer?._id?.toString()).filter(Boolean)).size > 1;
   const expensesByType = {
@@ -274,7 +276,15 @@ export const generateSheetPdf = async ({ sheet, expenses, incomes }) => {
       margin: [42, 18, 42, 0],
     }),
   });
-  const buffer = await pdf.getBuffer();
+  const buffer = await new Promise((resolve, reject) => {
+    pdf.getBuffer((result) => {
+      if (result instanceof Error) {
+        reject(result);
+      } else {
+        resolve(result);
+      }
+    });
+  });
 
   return {
     buffer,
