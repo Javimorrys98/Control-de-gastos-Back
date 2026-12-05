@@ -30,6 +30,6 @@ router
   .route("/:user/:sheetId/cash-expenses")
   .get(authMiddleware, getUserCashExpenses);
 router.route("/:user/:sheetId/incomes").get(authMiddleware, getUserIncomes);
-router.route("/:user/:sheetId/download").get(authMiddleware, getUserSheetDownload);
+router.route("/:user/download").post(authMiddleware, getUserSheetDownload);
 
 export default router;

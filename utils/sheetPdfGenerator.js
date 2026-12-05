@@ -1,7 +1,11 @@
+import { readFile } from "node:fs/promises";
 import pdfmake from "pdfmake";
 import Roboto from "pdfmake/fonts/Roboto.js";
 
 pdfmake.addFonts(Roboto);
+
+const logoBuffer = await readFile(new URL("../assets/logo.png", import.meta.url));
+const logoDataUri = `data:image/png;base64,${logoBuffer.toString("base64")}`;
 
 const palette = {
   ink: "#302B35",
@@ -209,10 +213,11 @@ export const generateSheetPdf = async ({ sheet, expenses, incomes }) => {
       20,
     ),
   ].join("");
-  const reportHeaderSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="511" height="72" viewBox="0 0 511 72">
+  const reportHeaderSvg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="511" height="72" viewBox="0 0 511 72">
     <rect x="0.5" y="0.5" width="510" height="71" rx="8" fill="${palette.palePurple}"/>
     <text x="20" y="29" font-family="Roboto" font-size="14" font-weight="700" fill="${palette.ink}">INFORME DE GASTOS</text>
     <text x="20" y="51" font-family="Roboto" font-size="9" fill="${palette.muted}">Fecha de generación del informe: ${escapeXml(reportDate)}</text>
+    <image x="378" y="11" width="117" height="50" preserveAspectRatio="xMidYMid meet" xlink:href="${logoDataUri}"/>
   </svg>`;
   const safeSheetName = sheet.name
     .normalize("NFD")
