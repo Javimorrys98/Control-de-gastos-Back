@@ -157,11 +157,10 @@ export const generateSheetPdf = async ({ sheet, expenses, incomes }) => {
   };
   const incomeRows = incomes.length
     ? incomes.map((income) => [
-        formatDate(income.date),
         income.description || "-",
         { text: formatCurrency(Number(income.amount) || 0), alignment: "right" },
       ])
-    : [[{ text: "Sin movimientos registrados.", colSpan: 3, italics: true }, {}, {}]];
+    : [[{ text: "Sin movimientos registrados.", colSpan: 2, italics: true }, {}]];
   const expenseSection = (title, rows, total, accent) => [
     sectionHeading(title, total, accent),
     {
@@ -255,9 +254,8 @@ export const generateSheetPdf = async ({ sheet, expenses, incomes }) => {
       {
         table: {
           headerRows: 1,
-          widths: [75, "*", 90],
+          widths: ["*", 90],
           body: [[
-            { text: "Fecha", style: "tableHeader" },
             { text: "Concepto", style: "tableHeader" },
             { text: "Importe", style: "tableHeader", alignment: "right" },
           ], ...incomeRows],
@@ -281,7 +279,7 @@ export const generateSheetPdf = async ({ sheet, expenses, incomes }) => {
       if (result instanceof Error) {
         reject(result);
       } else {
-        resolve(result);
+        resolve(Buffer.from(result));
       }
     });
   });
